@@ -8,7 +8,11 @@ class App {
     this.currentView = "patients";
     this.patients = [];
     this.isSessionActive = false;
-    this.nextDelay = parseFloat(localStorage.getItem("nextDelay") || "0");
+    try {
+      this.nextDelay = parseFloat(localStorage.getItem("nextDelay") || "0");
+    } catch (_err) {
+      this.nextDelay = 0;
+    }
     this.init();
   }
 
@@ -17,18 +21,33 @@ class App {
   }
 
   async init() {
+    const setStatus = (msg) => {
+      if (typeof window.__setBootStatus === "function") {
+        window.__setBootStatus(msg);
+      }
+    };
     try {
+      setStatus("起動中... (1/3 データベース接続)");
       await this.db.open();
+      setStatus("起動中... (2/3 タスク初期化)");
       for (const task of window.AwakeTaskRegistry.getAll()) {
         if (typeof task.init === "function") {
           await task.init(this);
         }
       }
+      setStatus("起動中... (3/3 画面表示)");
       this.setupEventListeners();
-      this.render();
+      await this.render();
     } catch (error) {
       console.error("Initialization failed:", error);
-      document.body.innerHTML = `<div style="padding: 20px;">エラーが発生しました: ${error.message}</div>`;
+      if (typeof window.__showBootError === "function") {
+        window.__showBootError(
+          "アプリの初期化に失敗しました",
+          error && error.message ? error.message : String(error),
+        );
+      } else {
+        document.body.innerHTML = `<div style="padding: 20px;">エラーが発生しました: ${error.message}</div>`;
+      }
     }
   }
 
@@ -994,5 +1013,16 @@ class App {
   }
 }
 
-// Start App
-window.onload = () => new App();
+// Start App as soon as DOM is ready (do not block on window.onload / large assets)
+(function startAwakeApp() {
+  const boot = () => {
+    if (window.__awakeAppStarted) return;
+    window.__awakeAppStarted = true;
+    new App();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();

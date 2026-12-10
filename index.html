@@ -33,7 +33,7 @@
       </header>
 
       <main id="main-content">
-        <div class="loading">起動中...</div>
+        <div class="loading" id="boot-status">起動中...</div>
       </main>
 
       <nav id="bottom-nav">
@@ -44,16 +44,59 @@
       <div id="modal-container" class="hidden"></div>
     </div>
 
+    <!-- Early boot diagnostics for iPad Safari -->
+    <script>
+      (function () {
+        var failedScripts = [];
+        function showBootError(title, detail) {
+          var el = document.getElementById("boot-status");
+          if (!el) return;
+          el.style.textAlign = "left";
+          el.style.maxWidth = "520px";
+          el.style.margin = "24px auto";
+          el.style.padding = "16px";
+          el.style.background = "#fff";
+          el.style.borderRadius = "12px";
+          el.style.color = "#c62828";
+          el.innerHTML =
+            "<strong>" + title + "</strong><br><small style=\"color:#444;word-break:break-all;\">" +
+            detail +
+            "</small><br><br><button class=\"btn btn-primary\" onclick=\"location.reload()\">再読み込み</button>";
+        }
+        window.__setBootStatus = function (msg) {
+          var el = document.getElementById("boot-status");
+          if (el) el.textContent = msg;
+        };
+        window.__showBootError = showBootError;
+        window.__onScriptLoadError = function (src) {
+          failedScripts.push(src);
+          showBootError("スクリプトの読み込みに失敗しました", failedScripts.join(", "));
+        };
+        window.addEventListener("error", function (e) {
+          if (document.getElementById("boot-status")) {
+            var info = (e.message || "Unknown error") + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "");
+            showBootError("起動エラーが発生しました", info);
+          }
+        });
+        window.addEventListener("unhandledrejection", function (e) {
+          if (document.getElementById("boot-status")) {
+            var reason = e.reason ? (e.reason.message || String(e.reason)) : "Unhandled promise rejection";
+            showBootError("起動処理でエラーが発生しました", reason);
+          }
+        });
+      })();
+    </script>
+
     <!-- Scripts (Non-module for direct file access) -->
-    <script src="js/pwa.js"></script>
-    <script src="js/db.js"></script>
-    <script src="js/task-registry.js"></script>
-    <script src="js/tasks/object-naming.js"></script>
-    <script src="js/tasks/auditory-comprehension.js"></script>
-    <script src="js/tasks/object-cancellation.js"></script>
-    <script src="js/tasks/pptt.js"></script>
-    <script src="js/tasks/repetition.js"></script>
-    <script src="js/tasks/reading-aloud.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/pwa.js" onerror="__onScriptLoadError('js/pwa.js')"></script>
+    <script src="js/db.js" onerror="__onScriptLoadError('js/db.js')"></script>
+    <script src="js/task-registry.js" onerror="__onScriptLoadError('js/task-registry.js')"></script>
+    <script src="js/tasks/object-naming.js" onerror="__onScriptLoadError('js/tasks/object-naming.js')"></script>
+    <script src="js/tasks/auditory-comprehension.js" onerror="__onScriptLoadError('js/tasks/auditory-comprehension.js')"></script>
+    <script src="js/tasks/object-cancellation.js" onerror="__onScriptLoadError('js/tasks/object-cancellation.js')"></script>
+    <script src="js/tasks/pptt.js" onerror="__onScriptLoadError('js/tasks/pptt.js')"></script>
+    <script src="js/tasks/repetition.js" onerror="__onScriptLoadError('js/tasks/repetition.js')"></script>
+    <script src="js/tasks/reading-aloud.js" onerror="__onScriptLoadError('js/tasks/reading-aloud.js')"></script>
+    <script src="js/app.js" onerror="__onScriptLoadError('js/app.js')"></script>
   </body>
 </html>

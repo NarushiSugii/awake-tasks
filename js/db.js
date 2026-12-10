@@ -9,9 +9,45 @@ class Database {
     this.db = null;
   }
 
-  open() {
+  open(retryCount = 0) {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(this.dbName, this.version);
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("このブラウザでは IndexedDB が利用できません。"));
+        return;
+      }
+
+      let settled = false;
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(value);
+      };
+
+      // iPadOS Safari occasionally stalls on first indexedDB.open(); retry automatically
+      const timer = setTimeout(() => {
+        if (settled) return;
+        if (retryCount < 2) {
+          settled = true;
+          this.open(retryCount + 1).then(resolve, reject);
+        } else {
+          finish(
+            reject,
+            new Error(
+              "データベース接続がタイムアウトしました。Safari を一度閉じて開き直すか、ページを再読み込みしてください。",
+            ),
+          );
+        }
+      }, 4500);
+
+      let request;
+      try {
+        request = indexedDB.open(this.dbName, this.version);
+      } catch (err) {
+        finish(reject, err);
+        return;
+      }
+
       request.onupgradeneeded = (event) => {
         const db = event.target.result;
         if (!db.objectStoreNames.contains("patients")) {
@@ -29,9 +65,20 @@ class Database {
       };
       request.onsuccess = (event) => {
         this.db = event.target.result;
-        resolve(this.db);
+        finish(resolve, this.db);
       };
-      request.onerror = (event) => reject(event.target.error);
+      request.onerror = (event) =>
+        finish(
+          reject,
+          event.target.error || new Error("IndexedDB の起動に失敗しました。"),
+        );
+      request.onblocked = () =>
+        finish(
+          reject,
+          new Error(
+            "他のタブでアプリが開かれているためデータベースがブロックされています。他のタブを閉じて再読み込みしてください。",
+          ),
+        );
     });
   }
 
