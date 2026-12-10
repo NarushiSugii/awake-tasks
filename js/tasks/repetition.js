@@ -111,7 +111,7 @@
   const ALL_STIMULI = [...REAL_WORD_STIMULI, ...NONWORD_STIMULI];
 
   function escapeHtml(str) {
-    return String(str ?? "")
+    return String(str === null || str === undefined ? "" : str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")

@@ -6,7 +6,7 @@
  * - Uses Network-First with Cache Fallback for same-origin GET requests so updates apply automatically when online
  */
 
-const CACHE_NAME = "awake-tasks-v3";
+const CACHE_NAME = "awake-tasks-v4";
 
 const CORE_ASSETS = [
   "./",
@@ -89,7 +89,7 @@ async function cacheUrlsGracefully(cache, urls) {
 
   for (let i = 0; i < urls.length; i += BATCH_SIZE) {
     const batch = urls.slice(i, i + BATCH_SIZE);
-    await Promise.allSettled(
+    await Promise.all(
       batch.map(async (url) => {
         try {
           const response = await fetch(new Request(url, { cache: "no-cache" }));

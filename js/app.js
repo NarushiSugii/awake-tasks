@@ -508,7 +508,7 @@ class App {
   }
 
   escapeHtml(str) {
-    return String(str ?? "")
+    return String(str === null || str === undefined ? "" : str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -944,7 +944,7 @@ class App {
       this.download(blob, `data_${Date.now()}.json`);
     } else {
       const escapeCsv = (val) => {
-        const str = String(val ?? "");
+        const str = String(val === null || val === undefined ? "" : val);
         return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
       };
       let csv = "ID,Age,Gender,Task,Type,Date,Note,Item,Result\n";
