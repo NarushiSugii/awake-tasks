@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Awake Tasks App</title>
+    <meta name="theme-color" content="#007aff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Awake Tasks" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/jpeg" href="assets/icon.jpg.jpeg" />
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="assets/icon.jpg.jpeg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="css/auditory-comprehension.css" />
+    <link rel="stylesheet" href="css/object-cancellation.css" />
+    <link rel="stylesheet" href="css/pptt.css" />
+    <link rel="stylesheet" href="css/repetition.css" />
+    <link rel="stylesheet" href="css/reading-aloud.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <div class="header-branding">
+          <div class="app-name">Awake Tasks</div>
+          <h1 id="page-title">被験者一覧</h1>
+        </div>
+        <div id="header-actions"></div>
+      </header>
+
+      <main id="main-content">
+        <div class="loading">起動中...</div>
+      </main>
+
+      <nav id="bottom-nav">
+        <button id="nav-patients" class="nav-item active">被験者</button>
+        <button id="nav-settings" class="nav-item">設定</button>
+      </nav>
+
+      <div id="modal-container" class="hidden"></div>
+    </div>
+
+    <!-- Scripts (Non-module for direct file access) -->
+    <script src="js/pwa.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/task-registry.js"></script>
+    <script src="js/tasks/object-naming.js"></script>
+    <script src="js/tasks/auditory-comprehension.js"></script>
+    <script src="js/tasks/object-cancellation.js"></script>
+    <script src="js/tasks/pptt.js"></script>
+    <script src="js/tasks/repetition.js"></script>
+    <script src="js/tasks/reading-aloud.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

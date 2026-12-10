@@ -1,0 +1,20 @@
+{
+  "name": "Awake Tasks - 覚醒下手術タスク統合アプリ",
+  "short_name": "Awake Tasks",
+  "description": "覚醒下手術における各種神経心理タスク（呼称・PPTT・音読・抹消・復唱・聴性理解）をオフラインで統合実施・記録するアプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f2f7",
+  "theme_color": "#007aff",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "assets/icon.jpg.jpeg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

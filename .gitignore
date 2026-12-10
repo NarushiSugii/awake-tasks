@@ -1,0 +1,13 @@
+# Backups & exported patient data (never upload to GitHub)
+backup/
+data_*.json
+data_*.csv
+
+# OS / Editor / Python cache files
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc
+.venv/
+venv/
