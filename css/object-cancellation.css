@@ -249,7 +249,7 @@
 }
 
 .oc-stimulus-hitarea {
-  fill: transparent;
+  fill: rgba(0, 0, 0, 0.001);
   pointer-events: all;
 }
 
@@ -259,12 +259,14 @@
   stroke-width: 4.5;
   stroke-linecap: butt;
   stroke-linejoin: round;
+  pointer-events: none;
   transition: opacity 0.12s ease;
 }
 
 .oc-stimulus-mark-bg {
   fill: rgba(0, 122, 255, 0.12);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.12s ease;
 }
 
@@ -273,6 +275,7 @@
   stroke-width: 5.5;
   stroke-linecap: round;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.12s ease;
 }
 

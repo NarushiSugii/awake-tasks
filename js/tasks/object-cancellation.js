@@ -985,11 +985,14 @@
       );
       if (!node) return;
       const item = this.session.currentItems[itemIndex];
-      if (item.cancelled) {
-        node.classList.add("oc-cancelled");
-      } else {
-        node.classList.remove("oc-cancelled");
-      }
+      node.setAttribute(
+        "class",
+        item.cancelled ? "oc-stimulus oc-cancelled" : "oc-stimulus",
+      );
+      const bg = node.querySelector(".oc-stimulus-mark-bg");
+      const line = node.querySelector(".oc-stimulus-mark-line");
+      if (bg) bg.style.opacity = item.cancelled ? "1" : "0";
+      if (line) line.style.opacity = item.cancelled ? "1" : "0";
     }
 
     updateControlsState() {
@@ -1222,13 +1225,87 @@
       `;
 
       const boardSvg = document.getElementById("oc-board-svg");
-      boardSvg.addEventListener("pointerdown", (e) => {
-        const stim = e.target.closest(".oc-stimulus");
-        if (!stim) return;
-        e.preventDefault();
-        const idx = parseInt(stim.dataset.index, 10);
-        if (!Number.isNaN(idx)) {
+      const findStimulusIndexFromNode = (node) => {
+        let cur = node;
+        while (cur && cur !== boardSvg) {
+          if (cur.getAttribute) {
+            const cls = cur.getAttribute("class") || "";
+            if (cls.indexOf("oc-stimulus") !== -1) {
+              const raw = cur.getAttribute("data-index");
+              if (raw !== null && raw !== "") {
+                const parsed = parseInt(raw, 10);
+                if (!Number.isNaN(parsed)) return parsed;
+              }
+            }
+          }
+          cur = cur.parentNode;
+        }
+        return -1;
+      };
+
+      const findStimulusIndexByPoint = (clientX, clientY) => {
+        const rect = boardSvg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return -1;
+        // Account for preserveAspectRatio="xMidYMid meet"
+        const scale = Math.min(
+          rect.width / BOARD_WIDTH,
+          rect.height / BOARD_HEIGHT,
+        );
+        const offsetX = rect.left + (rect.width - BOARD_WIDTH * scale) / 2;
+        const offsetY = rect.top + (rect.height - BOARD_HEIGHT * scale) / 2;
+        const svgX = (clientX - offsetX) / scale;
+        const svgY = (clientY - offsetY) / scale;
+
+        let bestIdx = -1;
+        let bestDistSq = Infinity;
+        const items = this.session ? this.session.currentItems : [];
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const hitR = (it.radius || 27) + 18;
+          const dx = svgX - it.x;
+          const dy = svgY - it.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq <= hitR * hitR && distSq < bestDistSq) {
+            bestDistSq = distSq;
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      };
+
+      let lastBoardTouchAt = 0;
+
+      const handleBoardTap = (targetNode, clientX, clientY) => {
+        let idx = findStimulusIndexFromNode(targetNode);
+        if (idx < 0 && typeof clientX === "number" && typeof clientY === "number") {
+          idx = findStimulusIndexByPoint(clientX, clientY);
+        }
+        if (idx >= 0) {
           this.toggleItem(idx);
+          return true;
+        }
+        return false;
+      };
+
+      boardSvg.addEventListener(
+        "touchstart",
+        (e) => {
+          const touch = e.changedTouches && e.changedTouches[0];
+          if (!touch) return;
+          const hitEl =
+            document.elementFromPoint(touch.clientX, touch.clientY) || e.target;
+          if (handleBoardTap(hitEl, touch.clientX, touch.clientY)) {
+            lastBoardTouchAt = Date.now();
+            e.preventDefault();
+          }
+        },
+        { passive: false },
+      );
+
+      boardSvg.addEventListener("mousedown", (e) => {
+        if (Date.now() - lastBoardTouchAt < 600) return;
+        if (handleBoardTap(e.target, e.clientX, e.clientY)) {
+          e.preventDefault();
         }
       });
 

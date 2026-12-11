@@ -865,14 +865,56 @@
       }
 
       if (this.allowDirectTap) {
-        const leftBtn = document.getElementById("pptt-choice-left");
-        const rightBtn = document.getElementById("pptt-choice-right");
-        if (leftBtn) {
-          leftBtn.onclick = () => this.handleChoiceSelect("left");
-        }
-        if (rightBtn) {
-          rightBtn.onclick = () => this.handleChoiceSelect("right");
-        }
+        const bindCardTap = (btn, side) => {
+          if (!btn) return;
+          let lastTouchAt = 0;
+          let touchActive = false;
+
+          btn.addEventListener(
+            "touchstart",
+            () => {
+              touchActive = true;
+            },
+            { passive: true },
+          );
+          btn.addEventListener(
+            "touchcancel",
+            () => {
+              touchActive = false;
+            },
+            { passive: true },
+          );
+          btn.addEventListener(
+            "touchend",
+            (e) => {
+              if (!touchActive) return;
+              touchActive = false;
+              const touch = e.changedTouches && e.changedTouches[0];
+              if (touch) {
+                const rect = btn.getBoundingClientRect();
+                if (
+                  touch.clientX < rect.left ||
+                  touch.clientX > rect.right ||
+                  touch.clientY < rect.top ||
+                  touch.clientY > rect.bottom
+                ) {
+                  return;
+                }
+              }
+              e.preventDefault();
+              lastTouchAt = Date.now();
+              this.handleChoiceSelect(side);
+            },
+            { passive: false },
+          );
+          btn.addEventListener("click", () => {
+            if (Date.now() - lastTouchAt < 600) return;
+            this.handleChoiceSelect(side);
+          });
+        };
+
+        bindCardTap(document.getElementById("pptt-choice-left"), "left");
+        bindCardTap(document.getElementById("pptt-choice-right"), "right");
       }
 
       const showAnswerBtn = document.getElementById("pptt-show-answer-btn");
