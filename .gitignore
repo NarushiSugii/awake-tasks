@@ -1,3 +1,9 @@
+# Local-only edition & copyrighted/private tasks (never upload to GitHub)
+local.html
+js/tasks-local/
+css/local/
+assets/local/
+
 # Backups & exported patient data (never upload to GitHub)
 backup/
 data_*.json

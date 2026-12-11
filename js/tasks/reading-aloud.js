@@ -328,7 +328,8 @@
             <div class="ra-launcher-actions">
               <button class="btn btn-primary" id="ra-start-pre">術前練習 (${activeStimuliCount}問)</button>
               <button class="btn btn-secondary" id="ra-review-pre">正答確認・術中採用設定</button>
-              <button class="btn btn-success" id="ra-start-intra">${intraLabel}</button>
+              <button class="btn btn-mapping" id="ra-start-intra-mapping">${intraLabel.replace("術中評価", "術中評価：マッピング用")}</button>
+              <button class="btn btn-success" id="ra-start-intra-monitoring">${intraLabel.replace("術中評価", "術中評価：モニタリング用")}</button>
               <button class="btn" id="ra-modal-close">戻る</button>
             </div>
           </div>
@@ -415,7 +416,7 @@
           this.openSessionReview(draftSession, app);
         };
 
-        document.getElementById("ra-start-intra").onclick = async () => {
+        const launchIntra = async (intraMode) => {
           const sessions = await this.getPreSessions(patient.id);
           if (sessions.length === 0) {
             if (
@@ -435,14 +436,19 @@
             }
           }
           modal.classList.add("hidden");
-          this.startSession(patient, "intra");
+          this.startSession(patient, "intra", intraMode);
         };
+
+        document.getElementById("ra-start-intra-mapping").onclick = () =>
+          launchIntra("mapping");
+        document.getElementById("ra-start-intra-monitoring").onclick = () =>
+          launchIntra("monitoring");
       };
 
       renderLauncher();
     }
 
-    async startSession(patient, type) {
+    async startSession(patient, type, intraMode = null) {
       let sessionStimuli = [];
 
       if (type === "intra") {
@@ -481,6 +487,7 @@
       this.session = {
         patientId: patient.id,
         type,
+        intraMode: type === "intra" ? intraMode || "monitoring" : null,
         stimuli: sessionStimuli,
         currentIndex: 0,
         results: [],
@@ -585,6 +592,9 @@
 
     renderSession() {
       if (!this.session) return;
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
       if (this.session.currentIndex >= this.session.stimuli.length) {
         this.finishSession(true);
         return;
@@ -646,7 +656,7 @@
           </div>
           <div class="ra-session-meta-row">
             <div class="ra-session-meta">
-              <span>${this.session.type === "pre" ? "術前練習" : "術中評価"}</span>
+              <span>${this.session.type === "pre" ? "術前練習" : this.session.intraMode === "mapping" ? "術中評価（マッピング用）" : "術中評価（モニタリング用）"}</span>
               <span>/</span>
               <span>${escapeHtml(this.session.patientId)}</span>
               <span>/</span>
@@ -828,6 +838,7 @@
         taskName: TASK_NAME,
         patientId: currentSession.patientId,
         type: currentSession.type,
+        intraMode: currentSession.intraMode || null,
         date: currentSession.date,
         results: results,
         correctCount,

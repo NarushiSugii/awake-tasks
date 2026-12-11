@@ -48,10 +48,16 @@
   width: 100%;
 }
 
-/* Fullscreen Session Screen */
+/* Fullscreen Session Screen (use top/right/bottom/left for older iPadOS Safari compatibility) */
 #pptt-session-screen {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
   background: #ffffff;
   z-index: 1000;
   display: flex;
@@ -135,8 +141,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px 20px;
-  gap: 12px;
+  padding: 10px 16px;
+  padding: clamp(6px, 1.4vh, 14px) clamp(10px, 2vw, 20px);
+  padding: clamp(6px, 1.4dvh, 14px) clamp(10px, 2vw, 20px);
+  gap: 10px;
+  gap: clamp(6px, 1.2vh, 12px);
   position: relative;
   overflow: hidden;
 }
@@ -153,7 +162,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 10px;
+  gap: clamp(6px, 1.4vh, 14px);
   min-height: 0;
 }
 
@@ -186,27 +196,34 @@
 .pptt-choices-row {
   display: flex;
   justify-content: center;
-  align-items: stretch;
+  align-items: center;
+  gap: 24px;
   gap: clamp(16px, 5vw, 64px);
   width: 100%;
   flex: 1.05;
   min-height: 0;
 }
 
-/* Stimulus Cards */
+/* Stimulus Cards (explicit px/vh fallbacks for older iPadOS Safari) */
 .pptt-card {
   background: #ffffff;
   border: 3px solid #2c2c2e;
   border-radius: 18px;
-  padding: 12px 16px;
+  padding: 10px;
+  padding: clamp(6px, 1.2vh, 14px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   position: relative;
-  width: min(36vh, 36vw, 310px);
+  width: 220px;
+  height: 220px;
+  width: min(26vh, 38vw, 260px);
+  height: min(26vh, 38vw, 260px);
+  width: min(26dvh, 38vw, 260px);
+  height: min(26dvh, 38vw, 260px);
+  max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 1 / 1;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
   transition:
     transform 0.12s ease,
@@ -225,13 +242,21 @@
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
   font-family: inherit;
   color: inherit;
 }
 
-.pptt-choice-card:hover {
-  border-color: var(--primary, #007aff);
-  background: #f5f9ff;
+.pptt-choice-card:focus {
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pptt-choice-card:hover {
+    border-color: var(--primary, #007aff);
+    background: #f5f9ff;
+  }
 }
 
 .pptt-choice-card:active {
@@ -291,6 +316,7 @@
 
 .pptt-card-label {
   margin-top: 6px;
+  font-size: 16px;
   font-size: clamp(14px, 2.2vh, 22px);
   font-weight: 700;
   color: #1c1c1e;
@@ -320,14 +346,17 @@
 
 /* Bottom Control Bar */
 .pptt-controls {
-  height: 132px;
+  height: 112px;
+  height: clamp(92px, 14vh, 124px);
+  height: clamp(92px, 14dvh, 124px);
   background: #f2f2f7;
   border-top: 1px solid #d1d1d6;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 16px;
-  padding: 14px 20px;
+  padding: 12px 20px;
+  padding-bottom: calc(12px + var(--safe-area-inset-bottom));
   flex-shrink: 0;
 }
 
@@ -372,7 +401,8 @@
 }
 
 .pptt-next-btn {
-  width: min(80%, 640px);
+  width: 80%;
+  max-width: 640px;
   height: 88px;
   font-size: 30px;
   font-weight: 700;
@@ -587,7 +617,12 @@
   }
 
   .pptt-card {
-    width: min(30vh, 42vw, 220px);
+    width: 170px;
+    height: 170px;
+    width: min(24vh, 42vw, 200px);
+    height: min(24vh, 42vw, 200px);
+    width: min(24dvh, 42vw, 200px);
+    height: min(24dvh, 42vw, 200px);
     padding: 8px;
     border-radius: 14px;
   }

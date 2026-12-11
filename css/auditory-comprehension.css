@@ -363,7 +363,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 16px 20px;
+  padding: 12px 16px;
+  padding: clamp(8px, 1.5vh, 16px) clamp(10px, 2vw, 20px);
   overflow: hidden;
   position: relative;
 }
@@ -377,11 +378,12 @@
   width: 100%;
   max-width: 820px;
   height: 100%;
-  max-height: 620px;
+  max-height: 100%;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  gap: clamp(8px, 1.6vmin, 16px);
 }
 
 .ac-choice-card {
@@ -389,7 +391,8 @@
   background: #ffffff;
   border: 3px solid #d1d1d6;
   border-radius: 18px;
-  padding: 12px;
+  padding: 10px;
+  padding: clamp(6px, 1.2vh, 12px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -397,12 +400,21 @@
   cursor: pointer;
   overflow: hidden;
   min-height: 0;
+  min-width: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
   transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
 }
 
-.ac-choice-card:hover {
-  border-color: var(--primary);
+.ac-choice-card:focus {
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ac-choice-card:hover {
+    border-color: var(--primary);
+  }
 }
 
 .ac-choice-card:active {
@@ -435,12 +447,14 @@
 
 .ac-choice-media {
   width: 100%;
+  flex: 1;
   height: 100%;
-  max-height: 230px;
+  max-height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 0;
+  overflow: hidden;
 }
 
 .ac-stimulus-photo,
@@ -486,7 +500,8 @@
 }
 
 .ac-yesno-btn {
-  min-height: 180px;
+  min-height: 140px;
+  min-height: clamp(120px, 24vh, 180px);
   border-radius: 22px;
   border: 4px solid #d1d1d6;
   background: #ffffff;
@@ -496,8 +511,14 @@
   justify-content: center;
   gap: 8px;
   cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   transition: transform 0.1s, border-color 0.15s, background-color 0.15s;
+}
+
+.ac-yesno-btn:focus {
+  outline: none;
 }
 
 .ac-yesno-btn:active {
@@ -509,17 +530,19 @@
   color: #1b5e20;
 }
 
-.ac-yesno-yes:hover {
-  background: #edf9ef;
-}
-
 .ac-yesno-no {
   border-color: #c62828;
   color: #b71c1c;
 }
 
-.ac-yesno-no:hover {
-  background: #fff0f0;
+@media (hover: hover) and (pointer: fine) {
+  .ac-yesno-yes:hover {
+    background: #edf9ef;
+  }
+
+  .ac-yesno-no:hover {
+    background: #fff0f0;
+  }
 }
 
 .ac-yesno-btn.ac-answer-highlight {

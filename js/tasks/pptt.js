@@ -404,9 +404,14 @@
         "意味連合課題（30問・3絵選択式・術前採用選択／術中評価）";
       this.app = null;
       this.session = null;
-      this.showLabels = localStorage.getItem(STORAGE_KEY_LABELS) === "true";
-      this.allowDirectTap =
-        localStorage.getItem(STORAGE_KEY_DIRECT_TAP) !== "false";
+      try {
+        this.showLabels = localStorage.getItem(STORAGE_KEY_LABELS) === "true";
+        this.allowDirectTap =
+          localStorage.getItem(STORAGE_KEY_DIRECT_TAP) !== "false";
+      } catch (_err) {
+        this.showLabels = false;
+        this.allowDirectTap = true;
+      }
       this.transitionTimer = null;
       this.nextTimer = null;
       this.boundKeyHandler = null;
@@ -498,7 +503,8 @@
           <div class="pptt-launcher-actions">
             <button class="btn btn-primary" id="pptt-start-pre">術前練習 (全${MASTER_TRIALS.length}問)</button>
             <button class="btn btn-secondary" id="pptt-review-pre">正答確認・術中採用設定</button>
-            <button class="btn btn-success" id="pptt-start-intra">術中評価 (選択した課題のみ)</button>
+            <button class="btn btn-mapping" id="pptt-start-intra-mapping">術中評価：マッピング用 (選択した課題のみ)</button>
+            <button class="btn btn-success" id="pptt-start-intra-monitoring">術中評価：モニタリング用 (選択した課題のみ)</button>
             <button class="btn" id="pptt-modal-close">戻る</button>
           </div>
         </div>
@@ -554,7 +560,7 @@
         this.openSessionReview(sessions[0], app);
       };
 
-      document.getElementById("pptt-start-intra").onclick = async () => {
+      const launchIntra = async (intraMode) => {
         const sessions = (await app.db.getAll("sessions")).filter(
           (s) =>
             s.patientId === patient.id &&
@@ -586,11 +592,16 @@
           }
         }
         modal.classList.add("hidden");
-        this.startSession(patient, "intra");
+        this.startSession(patient, "intra", intraMode);
       };
+
+      document.getElementById("pptt-start-intra-mapping").onclick = () =>
+        launchIntra("mapping");
+      document.getElementById("pptt-start-intra-monitoring").onclick = () =>
+        launchIntra("monitoring");
     }
 
-    async startSession(patient, type) {
+    async startSession(patient, type, intraMode = null) {
       let selectedTrials = MASTER_TRIALS.slice();
 
       if (type === "intra") {
@@ -637,6 +648,7 @@
       this.session = {
         patientId: patient.id,
         type,
+        intraMode: type === "intra" ? intraMode || "monitoring" : null,
         trials: preparedTrials,
         currentIndex: 0,
         results: [],
@@ -698,6 +710,9 @@
     }
 
     renderSession() {
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
       if (!this.session) return;
       if (this.session.currentIndex >= this.session.trials.length) {
         this.finishSession();
@@ -745,7 +760,7 @@
         <div class="pptt-session-header">
           <div class="pptt-session-brand">PYRAMID AND PALM TREES TEST (PPTT)</div>
           <div class="pptt-session-meta-row">
-            <span>${isPre ? "術前練習" : "術中評価"} / ${escapeHtml(this.session.patientId)} / ${this.session.currentIndex + 1} / ${this.session.trials.length} 問目</span>
+            <span>${isPre ? "術前練習" : this.session.intraMode === "mapping" ? "術中評価（マッピング用）" : "術中評価（モニタリング用）"} / ${escapeHtml(this.session.patientId)} / ${this.session.currentIndex + 1} / ${this.session.trials.length} 問目</span>
             <div class="pptt-session-header-right">
               <button type="button" class="pptt-label-toggle-btn ${this.showLabels ? "pptt-active" : ""}" id="pptt-toggle-labels">
                 文字: ${this.showLabels ? "ON" : "OFF"}
@@ -967,6 +982,7 @@
         taskName: TASK_NAME,
         patientId: this.session.patientId,
         type: this.session.type,
+        intraMode: this.session.intraMode || null,
         date: this.session.date,
         results,
         correctCount,

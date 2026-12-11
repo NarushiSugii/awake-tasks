@@ -731,10 +731,15 @@
           <div class="oc-launcher-actions">
             <button class="btn btn-primary" id="oc-start-pre">術前練習を開始</button>
             <button class="btn btn-secondary" id="oc-review-pre">正答確認・術中採用設定（全${MASTER_SHEETS.length}課題一覧）</button>
-            <button class="btn btn-success" id="oc-start-intra">${
+            <button class="btn btn-mapping" id="oc-start-intra-mapping">${
               adoptedSheets.length > 0
-                ? `術中評価を開始（採用済 ${adoptedSheets.length} 課題）`
-                : "術中評価を開始"
+                ? `術中評価：マッピング用（採用済 ${adoptedSheets.length} 課題）`
+                : "術中評価：マッピング用を開始"
+            }</button>
+            <button class="btn btn-success" id="oc-start-intra-monitoring">${
+              adoptedSheets.length > 0
+                ? `術中評価：モニタリング用（採用済 ${adoptedSheets.length} 課題）`
+                : "術中評価：モニタリング用を開始"
             }</button>
             <button class="btn" id="oc-launcher-back">戻る</button>
           </div>
@@ -749,12 +754,20 @@
       });
 
       const useAdoptedChk = document.getElementById("oc-use-adopted-sheets");
-      const intraStartBtn = document.getElementById("oc-start-intra");
-      if (useAdoptedChk && intraStartBtn) {
+      const intraMapBtn = document.getElementById("oc-start-intra-mapping");
+      const intraMonBtn = document.getElementById("oc-start-intra-monitoring");
+      if (useAdoptedChk) {
         useAdoptedChk.onchange = () => {
-          intraStartBtn.textContent = useAdoptedChk.checked
-            ? `術中評価を開始（採用済 ${adoptedSheets.length} 課題）`
-            : "術中評価を開始（上の設定を使用）";
+          if (intraMapBtn) {
+            intraMapBtn.textContent = useAdoptedChk.checked
+              ? `術中評価：マッピング用（採用済 ${adoptedSheets.length} 課題）`
+              : "術中評価：マッピング用（上の設定を使用）";
+          }
+          if (intraMonBtn) {
+            intraMonBtn.textContent = useAdoptedChk.checked
+              ? `術中評価：モニタリング用（採用済 ${adoptedSheets.length} 課題）`
+              : "術中評価：モニタリング用（上の設定を使用）";
+          }
         };
       }
 
@@ -792,7 +805,7 @@
         this.openSessionReview(draftSession, app);
       };
 
-      document.getElementById("oc-start-intra").onclick = () => {
+      const launchIntra = (intraMode) => {
         const cfg = readConfig();
         const useAdopted =
           adoptedSheets.length > 0 && (!useAdoptedChk || useAdoptedChk.checked);
@@ -818,11 +831,17 @@
             "intra",
             Object.assign({}, queue[0], { sheetCount: queue.length }),
             queue,
+            intraMode,
           );
         } else {
-          this.startSession(patient, "intra", cfg);
+          this.startSession(patient, "intra", cfg, null, intraMode);
         }
       };
+
+      document.getElementById("oc-start-intra-mapping").onclick = () =>
+        launchIntra("mapping");
+      document.getElementById("oc-start-intra-monitoring").onclick = () =>
+        launchIntra("monitoring");
     }
 
     getTrialConfigForIndex(trialIndex) {
@@ -839,7 +858,7 @@
       return this.session.config;
     }
 
-    startSession(patient, type, config, sheetQueue) {
+    startSession(patient, type, config, sheetQueue, intraMode = null) {
       this.cleanupTimers();
 
       const resolvedConfig = Object.assign({}, DEFAULT_CONFIG, config || {});
@@ -856,6 +875,7 @@
       this.session = {
         patientId: patient.id,
         type,
+        intraMode: type === "intra" ? intraMode || "monitoring" : null,
         config: resolvedConfig,
         sheetQueue: queue,
         date: new Date().toISOString(),
@@ -1089,7 +1109,7 @@
             <div class="oc-header-left">
               <div class="oc-header-kicker">OBJECT-CENTERED CANCELLATION</div>
               <div class="oc-header-meta">
-                <span>${this.session.type === "pre" ? "術前練習" : "術中評価"} / ${escapeHtml(this.session.patientId)} / 完了 ${this.session.trials.length} シート</span>
+                <span>${this.session.type === "pre" ? "術前練習" : this.session.intraMode === "mapping" ? "術中評価（マッピング用）" : "術中評価（モニタリング用）"} / ${escapeHtml(this.session.patientId)} / 完了 ${this.session.trials.length} シート</span>
               </div>
             </div>
             <div class="oc-header-right">
@@ -1168,7 +1188,7 @@
           <div class="oc-header-left">
             <div class="oc-header-kicker">OBJECT-CENTERED CANCELLATION</div>
             <div class="oc-header-meta">
-              <span>${this.session.type === "pre" ? "術前練習" : "術中評価"}</span>
+              <span>${this.session.type === "pre" ? "術前練習" : this.session.intraMode === "mapping" ? "術中評価（マッピング用）" : "術中評価（モニタリング用）"}</span>
               <span>/ ${escapeHtml(this.session.patientId)}</span>
               <span>/ ${sheetLabel}</span>
               <span class="oc-timer-badge" id="oc-timer-display">${elapsedText}</span>
@@ -1268,6 +1288,7 @@
         taskName: TASK_NAME,
         patientId: this.session.patientId,
         type: this.session.type,
+        intraMode: this.session.intraMode || null,
         date: this.session.date,
         results: flatResults,
         correctCount: summary.totalHits,

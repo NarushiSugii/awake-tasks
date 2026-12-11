@@ -354,7 +354,8 @@
             <div class="modal-actions rep-launcher-actions">
               <button class="btn btn-primary" id="rep-start-pre" style="margin-bottom:10px">術前練習 (${MODE_LABELS[this.selectedMode]} ${filteredCount}問)</button>
               <button class="btn btn-secondary" id="rep-review-pre" style="margin-bottom:10px">正答確認・術中採用設定 (全${ALL_STIMULI.length}語一覧)</button>
-              <button class="btn btn-success" id="rep-start-intra" style="margin-bottom:10px">術中評価 (採用済みの${MODE_LABELS[this.selectedMode]}のみ)</button>
+              <button class="btn btn-mapping" id="rep-start-intra-mapping" style="margin-bottom:10px">術中評価：マッピング用 (採用済みの${MODE_LABELS[this.selectedMode]}のみ)</button>
+              <button class="btn btn-success" id="rep-start-intra-monitoring" style="margin-bottom:10px">術中評価：モニタリング用 (採用済みの${MODE_LABELS[this.selectedMode]}のみ)</button>
               <button class="btn" id="rep-modal-close">戻る</button>
             </div>
           </div>
@@ -388,7 +389,7 @@
           this.openAllItemsReview(patient, app);
         };
 
-        document.getElementById("rep-start-intra").onclick = async () => {
+        const launchIntra = async (intraMode) => {
           const preSessions = await this.getPreSessions(patient.id);
           const candidates = this.getFilteredStimuli(
             this.selectedMode,
@@ -411,13 +412,21 @@
               return;
             }
             modal.classList.add("hidden");
-            this.startSession(patient, "intra", { ignoreSelection: true });
+            this.startSession(patient, "intra", {
+              ignoreSelection: true,
+              intraMode,
+            });
             return;
           }
 
           modal.classList.add("hidden");
-          this.startSession(patient, "intra");
+          this.startSession(patient, "intra", { intraMode });
         };
+
+        document.getElementById("rep-start-intra-mapping").onclick = () =>
+          launchIntra("mapping");
+        document.getElementById("rep-start-intra-monitoring").onclick = () =>
+          launchIntra("monitoring");
       };
 
       renderLauncher();
@@ -449,6 +458,8 @@
       this.session = {
         patientId: patient.id,
         type,
+        intraMode:
+          type === "intra" ? options.intraMode || "monitoring" : null,
         stimulusMode: this.selectedMode,
         moraFilter: this.selectedMora,
         stimuli: sessionStimuli,
@@ -595,6 +606,9 @@
     }
 
     renderSession() {
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
       if (!this.session) return;
       if (this.session.currentIndex >= this.session.stimuli.length) {
         this.finishSession();
@@ -625,7 +639,7 @@
             <span class="rep-mode-pill">${MODE_LABELS[this.session.stimulusMode]}</span>
           </div>
           <div class="rep-session-meta-row">
-            <span>${this.session.type === "pre" ? "術前練習" : "術中評価"} / ${escapeHtml(this.session.patientId)} / ${this.session.currentIndex + 1} / ${total} 問目</span>
+            <span>${this.session.type === "pre" ? "術前練習" : this.session.intraMode === "mapping" ? "術中評価（マッピング用）" : "術中評価（モニタリング用）"} / ${escapeHtml(this.session.patientId)} / ${this.session.currentIndex + 1} / ${total} 問目</span>
             <button class="btn btn-danger" id="rep-abort-session" style="padding: 8px 16px; font-size: 16px;">中断</button>
           </div>
         </div>
@@ -789,6 +803,7 @@
         taskName: TASK_NAME,
         patientId: this.session.patientId,
         type: this.session.type,
+        intraMode: this.session.intraMode || null,
         stimulusMode: this.session.stimulusMode,
         moraFilter: this.session.moraFilter,
         date: this.session.date,

@@ -8,6 +8,7 @@ class App {
     this.currentView = "patients";
     this.patients = [];
     this.isSessionActive = false;
+    this.lastTaskGroup = "intra";
     try {
       this.nextDelay = parseFloat(localStorage.getItem("nextDelay") || "0");
     } catch (_err) {
@@ -208,6 +209,12 @@ class App {
     const list = document.createElement("div");
     list.className = "patient-list";
 
+    const isLocalMode = document.body.dataset.appMode === "local";
+    const hasTask1 =
+      typeof window.AwakeTaskRegistry.getByGroup === "function" &&
+      window.AwakeTaskRegistry.getByGroup("task1").length > 0;
+    const showTask1Button = isLocalMode || hasTask1;
+
     this.patients
       .sort((a, b) => b.id.localeCompare(a.id))
       .forEach((patient) => {
@@ -220,17 +227,20 @@ class App {
             ${patient.note ? `<span class="patient-note-preview">備考: ${this.escapeHtml(patient.note)}</span>` : ""}
           </div>
           <div class="patient-actions">
-            <button class="btn btn-primary select-patient">タスク開始</button>
+            <button class="btn btn-primary select-patient" data-group="intra">術中タスク</button>
+            ${showTask1Button ? '<button class="btn btn-secondary select-patient" data-group="task1">タスク①</button>' : ""}
           </div>
         `;
         card.onclick = (e) => {
           if (!e.target.classList.contains("btn"))
             this.showPatientDetail(patient);
         };
-        card.querySelector(".select-patient").onclick = (e) => {
-          e.stopPropagation();
-          this.showTaskSelectorModal(patient);
-        };
+        card.querySelectorAll(".select-patient").forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            this.showTaskSelectorModal(patient, btn.dataset.group);
+          };
+        });
         list.appendChild(card);
       });
     container.appendChild(list);
@@ -332,24 +342,38 @@ class App {
     };
   }
 
-  showTaskSelectorModal(patient) {
-    const tasks = window.AwakeTaskRegistry.getAll();
+  showTaskSelectorModal(patient, group) {
+    const targetGroup = group || this.lastTaskGroup || "intra";
+    this.lastTaskGroup = targetGroup;
+    const groupLabels = {
+      intra: "術中タスク",
+      task1: "タスク①",
+    };
+    const groupLabel = groupLabels[targetGroup] || "実施タスク";
+    const tasks =
+      typeof window.AwakeTaskRegistry.getByGroup === "function"
+        ? window.AwakeTaskRegistry.getByGroup(targetGroup)
+        : window.AwakeTaskRegistry.getAll();
     const modal = document.getElementById("modal-container");
     modal.classList.remove("hidden");
     modal.innerHTML = `
       <div class="modal-content">
-        <h2>実施タスク選択: ${patient.id}</h2>
+        <h2>${groupLabel}選択: ${this.escapeHtml(patient.id)}</h2>
         <div class="task-selector-list">
-          ${tasks
-            .map(
-              (t) => `
+          ${
+            tasks.length === 0
+              ? '<div class="empty-state" style="padding: 24px 12px;">このカテゴリにはまだタスクが登録されていません。</div>'
+              : tasks
+                  .map(
+                    (t) => `
             <button class="task-select-card" data-task-id="${t.id}">
-              <span class="task-select-title">${t.name}</span>
-              <span class="task-select-desc">${t.description || ""}</span>
+              <span class="task-select-title">${this.escapeHtml(t.name)}</span>
+              <span class="task-select-desc">${this.escapeHtml(t.description || "")}</span>
             </button>
           `,
-            )
-            .join("")}
+                  )
+                  .join("")
+          }
         </div>
         <div class="modal-actions">
           <button class="btn" id="task-selector-close">閉じる</button>
@@ -429,6 +453,14 @@ class App {
             hour: "2-digit",
             minute: "2-digit",
           });
+          const typeLabel =
+            s.type === "pre"
+              ? "術前"
+              : s.intraMode === "mapping"
+                ? "術中(マップ)"
+                : s.intraMode === "monitoring"
+                  ? "術中(モニタ)"
+                  : "術中";
           const noteHtml = s.note
             ? `<div class="session-note">メモ: ${this.escapeHtml(s.note)}</div>`
             : "";
@@ -438,7 +470,7 @@ class App {
                 <div>
                   <span class="task-badge">${taskName}</span>
                   <span style="font-weight: 600;">${timeLabel}</span>
-                  <span style="margin-left: 8px;">${s.type === "pre" ? "術前" : "術中"}</span>
+                  <span style="margin-left: 8px; ${s.intraMode === "mapping" ? "color: #d97706; font-weight: 600;" : ""}">${typeLabel}</span>
                   <span style="margin-left: 8px; font-weight:bold">${rate}%</span>
                 </div>
                 ${noteHtml}
@@ -647,6 +679,11 @@ class App {
       activeTaskSet = new Set(defaultTaskIds);
     }
 
+    let includeMapping = false;
+    const mappingCount = allSessions.filter(
+      (s) => s.type === "intra" && s.intraMode === "mapping",
+    ).length;
+
     modal.innerHTML = `
       <div class="modal-content" style="max-width: 95%; width: 860px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
@@ -654,7 +691,10 @@ class App {
             <h2 style="margin: 0;">時間推移グラフ: ${patient.id}</h2>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">クリックで単一表示 / Ctrl+クリックで複数選択</div>
           </div>
-          <button class="btn btn-secondary" id="chart-select-all" style="padding: 6px 12px; font-size: 13px;">すべて選択</button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" id="chart-toggle-mapping" style="padding: 6px 12px; font-size: 13px;">マッピングの結果も表示${mappingCount > 0 ? ` (${mappingCount})` : ""}</button>
+            <button class="btn btn-secondary" id="chart-select-all" style="padding: 6px 12px; font-size: 13px;">すべて選択</button>
+          </div>
         </div>
         <div class="chart-task-toggles" id="chart-task-toggles">
           ${taskIds
@@ -678,7 +718,8 @@ class App {
         </div>
         <div class="chart-legend">
           <span><span class="legend-square"></span>術前（ベースライン）</span>
-          <span><span class="legend-dot" style="background: #555;"></span>術中評価</span>
+          <span><span class="legend-dot" style="background: #555;"></span>モニタリング</span>
+          <span><span class="legend-diamond"></span>マッピング</span>
           <span>--- 各タスクの術前ベースライン</span>
         </div>
         <div id="chart-svg-container" class="chart-svg-container"></div>
@@ -691,17 +732,24 @@ class App {
 
     const svgContainer = document.getElementById("chart-svg-container");
     const detailEl = document.getElementById("chart-point-detail");
+    const mappingToggleBtn = document.getElementById("chart-toggle-mapping");
     let selectedIndex = -1;
 
     const getVisibleSessions = () =>
-      chartSessions.filter((s) =>
-        activeTaskSet.has(s.taskId || "object-naming"),
-      );
+      chartSessions.filter((s) => {
+        if (!activeTaskSet.has(s.taskId || "object-naming")) return false;
+        if (!includeMapping && s.type === "intra" && s.intraMode === "mapping") {
+          return false;
+        }
+        return true;
+      });
 
     const renderPointDetail = (visibleSessions) => {
       if (visibleSessions.length === 0) {
         detailEl.innerHTML =
-          '<span style="color: var(--text-muted);">表示するタスクを1つ以上選択してください。</span>';
+          activeTaskSet.size === 0
+            ? '<span style="color: var(--text-muted);">表示するタスクを1つ以上選択してください。</span>'
+            : '<span style="color: var(--text-muted);">術前またはモニタリング用の履歴がありません。「マッピングの結果も表示」を押すとマッピング結果を確認できます。</span>';
         return;
       }
       if (selectedIndex < 0 || selectedIndex >= visibleSessions.length) {
@@ -726,12 +774,18 @@ class App {
         hour: "2-digit",
         minute: "2-digit",
       });
+      const modeLabel =
+        s.type === "pre"
+          ? "術前練習"
+          : s.intraMode === "mapping"
+            ? "術中評価（マッピング）"
+            : "術中評価（モニタリング）";
 
       detailEl.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
           <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
             <span class="task-badge" style="background: ${color}18; color: ${color}; border: 1px solid ${color}40;">${this.escapeHtml(tname)}</span>
-            <strong>${s.type === "pre" ? "術前練習" : "術中評価"}</strong>
+            <strong>${modeLabel}</strong>
             <span style="color: var(--text-muted);">${timeStr}</span>
           </div>
           <div>
@@ -754,7 +808,9 @@ class App {
 
       if (visibleSessions.length === 0) {
         svgContainer.innerHTML =
-          '<p class="empty-state" style="padding: 36px 0;">表示するタスクを1つ以上選択してください。</p>';
+          activeTaskSet.size === 0
+            ? '<p class="empty-state" style="padding: 36px 0;">表示するタスクを1つ以上選択してください。</p>'
+            : '<p class="empty-state" style="padding: 36px 0;">術前またはモニタリング用のデータがありません。</p>';
         renderPointDetail(visibleSessions);
         return;
       }
@@ -784,6 +840,16 @@ class App {
           activeTaskSet.has(chip.dataset.taskId),
         );
       });
+    };
+
+    mappingToggleBtn.onclick = () => {
+      includeMapping = !includeMapping;
+      mappingToggleBtn.classList.toggle("btn-mapping", includeMapping);
+      mappingToggleBtn.classList.toggle("btn-secondary", !includeMapping);
+      mappingToggleBtn.textContent = includeMapping
+        ? `マッピングの結果も表示: ON${mappingCount > 0 ? ` (${mappingCount})` : ""}`
+        : `マッピングの結果も表示${mappingCount > 0 ? ` (${mappingCount})` : ""}`;
+      renderAll(true);
     };
 
     modal.querySelectorAll(".chart-task-chip").forEach((chip) => {
@@ -890,6 +956,8 @@ class App {
     const pointsHtml = points
       .map((p) => {
         const isPre = p.session.type === "pre";
+        const isMapping =
+          p.session.type === "intra" && p.session.intraMode === "mapping";
         const isSelected = p.index === selectedIndex;
         const d = new Date(p.session.date);
         const timeText = multiDay
@@ -905,9 +973,22 @@ class App {
             });
         const labelY = p.y < padTop + 20 ? p.y + 18 : p.y - 11;
 
-        const markerHtml = isPre
-          ? `<rect x="${p.x - (isSelected ? 6 : 5)}" y="${p.y - (isSelected ? 6 : 5)}" width="${isSelected ? 12 : 10}" height="${isSelected ? 12 : 10}" rx="2" fill="${p.color}" stroke="#ffffff" stroke-width="2" />`
-          : `<circle cx="${p.x}" cy="${p.y}" r="${isSelected ? 6.5 : 5}" fill="${p.color}" stroke="#ffffff" stroke-width="2" />`;
+        let markerHtml = "";
+        if (isPre) {
+          const half = isSelected ? 6 : 5;
+          markerHtml = `<rect x="${p.x - half}" y="${p.y - half}" width="${half * 2}" height="${half * 2}" rx="2" fill="${p.color}" stroke="#ffffff" stroke-width="2" />`;
+        } else if (isMapping) {
+          const size = isSelected ? 7.5 : 6;
+          markerHtml = `<polygon points="${p.x},${p.y - size} ${p.x + size},${p.y} ${p.x},${p.y + size} ${p.x - size},${p.y}" fill="#ffffff" stroke="${p.color}" stroke-width="2.5" />`;
+        } else {
+          markerHtml = `<circle cx="${p.x}" cy="${p.y}" r="${isSelected ? 6.5 : 5}" fill="${p.color}" stroke="#ffffff" stroke-width="2" />`;
+        }
+
+        const axisTypeLabel = isPre
+          ? "術前"
+          : isMapping
+            ? "マップ"
+            : "モニタ";
 
         return `
           <g class="chart-point-hit" data-index="${p.index}" style="cursor: pointer;">
@@ -915,7 +996,7 @@ class App {
             ${markerHtml}
             <text x="${p.x}" y="${labelY}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1c1c1e">${p.rate}%</text>
             <text x="${p.x}" y="${height - 26}" text-anchor="middle" font-size="10" fill="#636366">${timeText}</text>
-            <text x="${p.x}" y="${height - 12}" text-anchor="middle" font-size="10" fill="${p.color}">${isPre ? "術前" : "術中"}</text>
+            <text x="${p.x}" y="${height - 12}" text-anchor="middle" font-size="10" fill="${isMapping ? "#d97706" : p.color}">${axisTypeLabel}</text>
             <circle cx="${p.x}" cy="${p.y}" r="18" fill="transparent" />
           </g>
         `;
@@ -947,10 +1028,11 @@ class App {
         const str = String(val === null || val === undefined ? "" : val);
         return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
       };
-      let csv = "ID,Age,Gender,Task,Type,Date,Note,Item,Result\n";
+      let csv = "ID,Age,Gender,Task,Type,IntraMode,Date,Note,Item,Result\n";
       sess.forEach((s) => {
         const p = pts.find((x) => x.id === s.patientId) || {};
         const taskLabel = s.taskName || s.taskId || "Object Naming";
+        const modeLabel = s.type === "intra" ? s.intraMode || "monitoring" : "";
         (s.results || []).forEach((r) => {
           csv +=
             [
@@ -959,6 +1041,7 @@ class App {
               p.gender || "",
               taskLabel,
               s.type,
+              modeLabel,
               s.date,
               s.note || "",
               r.name,

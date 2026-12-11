@@ -272,30 +272,36 @@
   overflow-wrap: anywhere;
 }
 
-/* Word Font Sizes */
+/* Word Font Sizes (with px fallbacks for older iPadOS Safari without clamp()) */
 .ra-size-md .ra-stimulus-text {
-  font-size: clamp(56px, 11vw, 128px);
+  font-size: 72px;
+  font-size: clamp(60px, 11vw, 128px);
 }
 .ra-size-lg .ra-stimulus-text {
-  font-size: clamp(72px, 14vw, 164px);
+  font-size: 108px;
+  font-size: clamp(80px, 14vw, 168px);
 }
 .ra-size-xl .ra-stimulus-text {
-  font-size: clamp(88px, 17vw, 200px);
+  font-size: 144px;
+  font-size: clamp(100px, 17vw, 210px);
 }
 
 /* Sentence Font Sizes (scaled so full sentences stay readable without clipping) */
 .ra-size-md .ra-stimulus-text.ra-is-sentence {
-  font-size: clamp(32px, 5.5vw, 68px);
+  font-size: 40px;
+  font-size: clamp(34px, 5.5vw, 68px);
   letter-spacing: 0.04em;
   line-height: 1.6;
 }
 .ra-size-lg .ra-stimulus-text.ra-is-sentence {
-  font-size: clamp(40px, 6.8vw, 84px);
+  font-size: 54px;
+  font-size: clamp(44px, 7vw, 86px);
   letter-spacing: 0.04em;
   line-height: 1.55;
 }
 .ra-size-xl .ra-stimulus-text.ra-is-sentence {
-  font-size: clamp(48px, 8vw, 100px);
+  font-size: 68px;
+  font-size: clamp(54px, 8.5vw, 104px);
   letter-spacing: 0.03em;
   line-height: 1.5;
 }
@@ -337,6 +343,7 @@
 }
 
 .ra-reading-answer {
+  font-size: 30px;
   font-size: clamp(24px, 3.6vw, 40px);
   font-weight: 700;
   color: var(--primary, #007aff);

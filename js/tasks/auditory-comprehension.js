@@ -828,7 +828,8 @@
             <div class="modal-actions ac-launcher-actions">
               <button class="btn btn-primary" id="ac-start-pre">術前練習 (${escapeHtml(SUBTASK_META[this.selectedSubtask].shortLabel)} / ${filteredItems.length}問)</button>
               <button class="btn btn-secondary" id="ac-review-pre">正答確認・術中採用設定 (全${MASTER_ITEMS.length}問一覧)</button>
-              <button class="btn btn-success" id="ac-start-intra">術中評価 (採用済みの問題のみ${hasAdoptionConfig ? `: ${adoptedInFilter}問` : ""})</button>
+              <button class="btn btn-mapping" id="ac-start-intra-mapping">術中評価：マッピング用 (採用済みの問題のみ${hasAdoptionConfig ? `: ${adoptedInFilter}問` : ""})</button>
+              <button class="btn btn-success" id="ac-start-intra-monitoring">術中評価：モニタリング用 (採用済みの問題のみ${hasAdoptionConfig ? `: ${adoptedInFilter}問` : ""})</button>
               <button class="btn" id="ac-modal-close">戻る</button>
             </div>
           </div>
@@ -883,7 +884,7 @@
           this.openCatalogReview(patient, latestPre, preSessions, app);
         };
 
-        document.getElementById("ac-start-intra").onclick = () => {
+        const launchIntra = (intraMode) => {
           if (!hasAdoptionConfig) {
             if (
               !confirm(
@@ -902,14 +903,19 @@
             }
           }
           modal.classList.add("hidden");
-          this.startSession(patient, "intra", this.selectedSubtask);
+          this.startSession(patient, "intra", this.selectedSubtask, intraMode);
         };
+
+        document.getElementById("ac-start-intra-mapping").onclick = () =>
+          launchIntra("mapping");
+        document.getElementById("ac-start-intra-monitoring").onclick = () =>
+          launchIntra("monitoring");
       };
 
       renderLauncher();
     }
 
-    async startSession(patient, type, subtaskFilter) {
+    async startSession(patient, type, subtaskFilter, intraMode = null) {
       const filterKey = subtaskFilter || "all";
       const basePool = this.getItemsBySubtask(filterKey);
       let sessionItems = basePool.slice();
@@ -939,6 +945,7 @@
       this.session = {
         patientId: patient.id,
         type,
+        intraMode: type === "intra" ? intraMode || "monitoring" : null,
         subtaskFilter: filterKey,
         items: preparedItems,
         currentIndex: 0,
@@ -993,6 +1000,9 @@
     }
 
     renderSession() {
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
       if (!this.session) return;
       if (this.session.currentIndex >= this.session.items.length) {
         this.finishSession();
@@ -1098,7 +1108,7 @@
           </div>
           <div class="ac-session-info-row">
             <div class="ac-session-meta">
-              <span>${isPre ? "術前練習" : "術中評価"} / ${escapeHtml(this.session.patientId)} / ${this.session.currentIndex + 1} / ${total} 問目</span>
+              <span>${isPre ? "術前練習" : this.session.intraMode === "mapping" ? "術中評価（マッピング用）" : "術中評価（モニタリング用）"} / ${escapeHtml(this.session.patientId)} / ${this.session.currentIndex + 1} / ${total} 問目</span>
               <span class="ac-subtask-badge ac-subtask-badge-${escapeHtml(item.subtask)}">${escapeHtml(subtaskBadgeLabel)}</span>
             </div>
           </div>
@@ -1289,6 +1299,7 @@
         taskName: TASK_NAME,
         patientId: this.session.patientId,
         type: this.session.type,
+        intraMode: this.session.intraMode || null,
         date: this.session.date,
         subtaskFilter: this.session.subtaskFilter,
         results: results,

@@ -17,6 +17,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
 body {
   margin: 0;
   font-family:
@@ -26,6 +30,7 @@ body {
   color: var(--text-main);
   overflow: hidden;
   height: 100vh;
+  height: 100dvh;
   touch-action: manipulation;
 }
 
@@ -130,6 +135,10 @@ main {
   background: var(--danger);
   color: white;
 }
+.btn-mapping {
+  background: #ff9500;
+  color: white;
+}
 .btn-secondary {
   background: #e5e5ea;
   color: var(--text-main);
@@ -157,10 +166,16 @@ main {
   transition: border-color 0.15s, background-color 0.15s;
 }
 
-.task-select-card:hover,
 .task-select-card:active {
   border-color: var(--primary);
   background: #f0f7ff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .task-select-card:hover {
+    border-color: var(--primary);
+    background: #f0f7ff;
+  }
 }
 
 .task-select-title {
@@ -212,6 +227,14 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.patient-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .patient-info {
@@ -383,6 +406,15 @@ main {
   background: #555;
   margin-right: 5px;
 }
+.legend-diamond {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #555;
+  background: #ffffff;
+  transform: rotate(45deg);
+  margin-right: 6px;
+}
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -436,10 +468,13 @@ main {
   left: 0;
   right: 0;
   bottom: 0;
+  height: 100vh;
+  height: 100dvh;
   background: white; /* Changed from black to white */
   z-index: 1000;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .stimulus-container {
@@ -450,50 +485,68 @@ main {
   justify-content: center;
   color: black;
   position: relative;
-  padding: 20px;
+  padding: 12px 16px;
+  padding: clamp(8px, 1.8vh, 20px) clamp(12px, 3vw, 24px);
   overflow: hidden; /* Prevent content from pushing controls off-screen */
   min-height: 0; /* Allow flex item to shrink below content size */
 }
 
 .stimulus-image-wrapper {
   position: relative;
+  flex: 1;
+  min-height: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  max-height: 70%; /* Reserve space for name and labels */
-  max-width: 90%;
+  gap: 16px;
+  gap: clamp(8px, 2vw, 28px);
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .label-lt {
-  position: absolute;
-  top: -40px;
-  left: -200px; /* Moved further left */
-  font-size: 80px;
+  position: static;
+  align-self: flex-start;
+  font-size: 36px;
+  font-size: clamp(24px, 4.5vmin, 64px);
   font-weight: bold;
+  white-space: nowrap;
+  flex-shrink: 0;
   z-index: 5;
 }
 
 .label-rb {
-  position: absolute;
-  bottom: -40px;
-  right: -200px; /* Moved further right */
-  font-size: 80px;
+  position: static;
+  align-self: flex-end;
+  font-size: 36px;
+  font-size: clamp(24px, 4.5vmin, 64px);
   font-weight: bold;
+  white-space: nowrap;
+  flex-shrink: 0;
   z-index: 5;
 }
 
 .stimulus-image {
-  width: 70vh;
-  height: 70vh;
-  max-width: 800px;
-  max-height: 800px;
+  width: 320px;
+  height: 320px;
+  width: min(46vh, 52vw, 560px);
+  height: min(46vh, 52vw, 560px);
+  width: min(46dvh, 52vw, 560px);
+  height: min(46dvh, 52vw, 560px);
+  max-width: 100%;
+  max-height: 100%;
+  flex-shrink: 1;
+  min-width: 0;
+  min-height: 0;
   background: transparent;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 40vh;
+  font-size: 200px;
+  font-size: min(30vh, 32vw);
   filter: none;
 }
 
@@ -501,34 +554,42 @@ main {
 .stimulus-photo {
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   stroke-width: 0.8; /* Thinner strokes for "detailed" look */
 }
 
 .stimulus-name-area {
-  margin-top: 20px;
-  height: 80px;
+  margin-top: 10px;
+  margin-top: clamp(6px, 1.5vh, 16px);
+  height: 60px;
+  height: clamp(48px, 8vh, 80px);
   width: 100%;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-end; /* Align answer to the right */
-  padding-right: 20px; /* Almost at the edge */
+  padding-right: 16px;
+  flex-shrink: 0;
 }
 
 .stimulus-name {
-  font-size: 56px;
+  font-size: 40px;
+  font-size: clamp(28px, 5vmin, 56px);
   font-weight: bold;
   color: var(--primary);
-  margin-right: 20px;
+  margin-right: 16px;
 }
 
 .btn-show-answer {
   background: white;
   color: var(--primary);
   border: 3px solid var(--primary);
-  padding: 20px 50px;
-  font-size: 32px;
+  padding: 14px 36px;
+  padding: clamp(10px, 1.8vh, 18px) clamp(24px, 4vw, 48px);
+  font-size: 24px;
+  font-size: clamp(20px, 3.2vmin, 32px);
   border-radius: 50px;
   font-weight: bold;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
@@ -540,12 +601,15 @@ main {
 }
 
 .capture-controls {
-  height: 160px; /* Reduced from 240px */
+  height: 124px;
+  height: clamp(104px, 16vh, 150px);
+  height: clamp(104px, 16dvh, 150px);
   background: #f2f2f7;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding: 20px;
+  padding: 16px;
+  padding-bottom: calc(16px + var(--safe-area-inset-bottom));
   border-top: 1px solid #d1d1d6;
   flex-shrink: 0;
 }

@@ -158,7 +158,8 @@
           <div class="modal-actions" style="flex-direction: column;">
             <button class="btn btn-primary" id="on-start-pre" style="margin-bottom:10px">術前練習 (すべての絵カード３０種類)</button>
             <button class="btn btn-secondary" id="on-review-pre" style="margin-bottom:10px">正答確認・術中採用設定</button>
-            <button class="btn btn-success" id="on-start-intra" style="margin-bottom:10px">術中評価 (選択した絵カードのみ)</button>
+            <button class="btn btn-mapping" id="on-start-intra-mapping" style="margin-bottom:10px">術中評価：マッピング用 (選択した絵カードのみ)</button>
+            <button class="btn btn-success" id="on-start-intra-monitoring" style="margin-bottom:10px">術中評価：モニタリング用 (選択した絵カードのみ)</button>
             <button class="btn" id="on-modal-close">戻る</button>
           </div>
         </div>
@@ -199,7 +200,7 @@
         this.openSessionReview(targetSession, app);
       };
 
-      document.getElementById("on-start-intra").onclick = async () => {
+      const launchIntra = async (intraMode) => {
         const sessions = (await app.db.getAll("sessions")).filter(
           (s) =>
             s.patientId === patient.id &&
@@ -213,11 +214,16 @@
             return;
         }
         modal.classList.add("hidden");
-        this.startSession(patient, "intra");
+        this.startSession(patient, "intra", intraMode);
       };
+
+      document.getElementById("on-start-intra-mapping").onclick = () =>
+        launchIntra("mapping");
+      document.getElementById("on-start-intra-monitoring").onclick = () =>
+        launchIntra("monitoring");
     }
 
-    async startSession(patient, type) {
+    async startSession(patient, type, intraMode = null) {
       const stimuli = await this.app.db.getAll("stimuli");
       let sessionStimuli = [...stimuli];
 
@@ -246,6 +252,7 @@
       this.session = {
         patientId: patient.id,
         type,
+        intraMode: type === "intra" ? intraMode || "monitoring" : null,
         stimuli: sessionStimuli,
         currentIndex: 0,
         results: [],
@@ -261,6 +268,9 @@
     }
 
     renderSession() {
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
       if (!this.session) return;
       if (this.session.currentIndex >= this.session.stimuli.length) {
         this.finishSession();
@@ -285,7 +295,7 @@
         <div class="session-header" style="color: #999; font-size: 18px; font-weight: bold; display: flex; flex-direction: column; align-items: flex-start; gap: 5px;">
           <div style="font-size: 18px; color: var(--primary); letter-spacing: 1px;">OBJECT NAMING TASK</div>
           <div style="display: flex; width: 100%; justify-content: space-between; align-items: center;">
-            <span>${this.session.type === "pre" ? "術前練習" : "術中評価"} / ${this.session.patientId} / ${this.session.currentIndex + 1} 問目</span>
+            <span>${this.session.type === "pre" ? "術前練習" : this.session.intraMode === "mapping" ? "術中評価（マッピング用）" : "術中評価（モニタリング用）"} / ${this.session.patientId} / ${this.session.currentIndex + 1} 問目</span>
             <button class="btn btn-danger" id="abort-session" style="padding: 8px 16px; font-size: 16px;">中断</button>
           </div>
         </div>
@@ -386,6 +396,7 @@
         taskName: TASK_NAME,
         patientId: this.session.patientId,
         type: this.session.type,
+        intraMode: this.session.intraMode || null,
         date: this.session.date,
         note: "",
         results: results,
@@ -415,9 +426,13 @@
     showIntraFinishModal(sessionData, rate) {
       const modal = document.getElementById("modal-container");
       modal.classList.remove("hidden");
+      const modeTitle =
+        sessionData.intraMode === "mapping"
+          ? "術中評価（マッピング用）終了"
+          : "術中評価（モニタリング用）終了";
       modal.innerHTML = `
         <div class="modal-content">
-          <h2>術中評価 終了</h2>
+          <h2>${modeTitle}</h2>
           <p style="font-size: 18px; font-weight: bold;">
             正答率: ${rate}% (${sessionData.correctCount}/${sessionData.totalCount})
           </p>

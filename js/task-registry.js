@@ -21,6 +21,10 @@ window.AwakeTaskRegistry = {
     return this.tasks;
   },
 
+  getByGroup(group = "intra") {
+    return this.tasks.filter((t) => (t.group || "intra") === group);
+  },
+
   getById(id) {
     return this.tasks.find((t) => t.id === id);
   },
