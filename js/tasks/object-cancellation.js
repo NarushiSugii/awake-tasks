@@ -57,7 +57,7 @@
     shape: "circle",
     presetId: "standard30",
     gapSize: "standard",
-    sheetCount: 1,
+    sheetCount: 2,
   };
 
   function getSheetKey(shape, presetId, gapSize) {
@@ -632,6 +632,25 @@
         DEFAULT_CONFIG,
         (lastPre && (lastPre.intraConfig || lastPre.config)) || {},
       );
+      let selectedSheetId = getSheetKey(
+        savedConfig.shape,
+        savedConfig.presetId,
+        savedConfig.gapSize,
+      );
+      if (!MASTER_SHEET_BY_ID[selectedSheetId]) {
+        selectedSheetId = getSheetKey(
+          DEFAULT_CONFIG.shape,
+          DEFAULT_CONFIG.presetId,
+          DEFAULT_CONFIG.gapSize,
+        );
+      }
+      let selectedSheetCount =
+        lastPre &&
+        ((lastPre.intraConfig && lastPre.intraConfig.sheetCount !== undefined) ||
+          (lastPre.config && lastPre.config.sheetCount !== undefined))
+          ? Number(savedConfig.sheetCount)
+          : 2;
+      let launcherShapeFilter = "all";
 
       const baselineHtml =
         lastTestedPre && lastTestedPre.summary
@@ -680,52 +699,69 @@
         `
           : "";
 
-      const renderOptions = (map, selected) =>
-        Object.values(map)
-          .map(
-            (opt) =>
-              `<option value="${opt.id}" ${opt.id === selected ? "selected" : ""}>${escapeHtml(opt.label)}</option>`,
-          )
+      const buildPickerCardsHtml = () => {
+        return MASTER_SHEETS.filter(
+          (sh) =>
+            launcherShapeFilter === "all" || sh.shape === launcherShapeFilter,
+        )
+          .map((sh) => {
+            const isActive = sh.id === selectedSheetId;
+            const gapShort = sh.gapSize === "small" ? "欠損:小" : "欠損:標準";
+            return `
+              <button type="button" class="oc-picker-card ${isActive ? "oc-picker-selected" : ""}" data-pick-sheet="${sh.id}">
+                <div class="oc-picker-thumb">
+                  ${this.buildCatalogPreviewSvg(sh, false)}
+                </div>
+                <div class="oc-picker-label">${escapeHtml(SHAPES[sh.shape].label.replace(/（.*）/, ""))} ${sh.totalItems}個</div>
+                <div class="oc-picker-sub">${gapShort}</div>
+              </button>
+            `;
+          })
           .join("");
+      };
+
+      const formatSelectedSummary = () => {
+        const sh = MASTER_SHEET_BY_ID[selectedSheetId] || MASTER_SHEETS[0];
+        const countText =
+          selectedSheetCount === 0 ? "連続（手動終了）" : `${selectedSheetCount}シート連続`;
+        return `${sh.title}（${sh.gapLabel}） × ${countText}`;
+      };
 
       modal.innerHTML = `
         <div class="modal-content oc-modal-wide">
           <h2>${TASK_NAME}: ${escapeHtml(patient.id)}</h2>
           <p class="oc-subtitle">
-            欠けのない完全な図形のみをタップして抹消します。画面左右の見落とし（自己中心性無視）と、左右欠損図形への誤反応（物体中心性無視）を同時評価します。
+            欠けのない完全な図形のみをタップして抹消します。シートのプレビューをタップして使用する課題を選択してください。
           </p>
           ${baselineHtml}
           ${adoptedBannerHtml}
           <div class="oc-config-panel">
-            <div class="oc-config-title">課題設定</div>
-            <div class="oc-config-grid">
-              <div class="form-group">
-                <label for="oc-cfg-shape">刺激図形</label>
-                <select id="oc-cfg-shape">
-                  ${renderOptions(SHAPES, savedConfig.shape)}
+            <div class="oc-picker-header">
+              <div class="oc-config-title" style="margin: 0;">シート選択</div>
+              <div class="oc-picker-sheets-ctrl">
+                <label for="oc-cfg-sheets" style="margin: 0; font-size: 12px; color: var(--text-muted); font-weight: 600;">シート数</label>
+                <select id="oc-cfg-sheets" style="width: auto; padding: 5px 8px; font-size: 13px;">
+                  <option value="1" ${selectedSheetCount === 1 ? "selected" : ""}>1 シート</option>
+                  <option value="2" ${selectedSheetCount === 2 ? "selected" : ""}>2 シート連続</option>
+                  <option value="3" ${selectedSheetCount === 3 ? "selected" : ""}>3 シート連続</option>
+                  <option value="0" ${selectedSheetCount === 0 ? "selected" : ""}>連続（手動終了）</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label for="oc-cfg-preset">1シートあたりの刺激数</label>
-                <select id="oc-cfg-preset">
-                  ${renderOptions(PRESETS, savedConfig.presetId)}
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="oc-cfg-gap">欠損サイズ（難易度）</label>
-                <select id="oc-cfg-gap">
-                  ${renderOptions(GAP_SIZES, savedConfig.gapSize)}
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="oc-cfg-sheets">予定シート数</label>
-                <select id="oc-cfg-sheets">
-                  <option value="1" ${Number(savedConfig.sheetCount) === 1 ? "selected" : ""}>1 シート</option>
-                  <option value="2" ${Number(savedConfig.sheetCount) === 2 ? "selected" : ""}>2 シート</option>
-                  <option value="3" ${Number(savedConfig.sheetCount) === 3 ? "selected" : ""}>3 シート</option>
-                  <option value="0" ${Number(savedConfig.sheetCount) === 0 ? "selected" : ""}>連続（手動終了）</option>
-                </select>
-              </div>
+            </div>
+            <div class="oc-picker-selected-summary" id="oc-picker-summary">
+              選択中: ${escapeHtml(formatSelectedSummary())}
+            </div>
+            <div class="oc-filter-tabs" id="oc-launcher-shape-filters" style="margin-bottom: 10px;">
+              <button type="button" class="oc-filter-tab oc-active" data-lshape="all">すべて</button>
+              ${Object.values(SHAPES)
+                .map(
+                  (s) =>
+                    `<button type="button" class="oc-filter-tab" data-lshape="${s.id}">${escapeHtml(s.label.replace(/（.*）/, ""))}</button>`,
+                )
+                .join("")}
+            </div>
+            <div class="oc-picker-grid" id="oc-launcher-picker-grid">
+              ${buildPickerCardsHtml()}
             </div>
           </div>
           <div class="oc-launcher-actions">
@@ -746,12 +782,72 @@
         </div>
       `;
 
-      const readConfig = () => ({
-        shape: document.getElementById("oc-cfg-shape").value,
-        presetId: document.getElementById("oc-cfg-preset").value,
-        gapSize: document.getElementById("oc-cfg-gap").value,
-        sheetCount: parseInt(document.getElementById("oc-cfg-sheets").value, 10),
-      });
+      const readConfig = () => {
+        const sh = MASTER_SHEET_BY_ID[selectedSheetId] || MASTER_SHEETS[0];
+        return {
+          shape: sh.shape,
+          presetId: sh.presetId,
+          gapSize: sh.gapSize,
+          sheetCount: selectedSheetCount,
+        };
+      };
+
+      const pickerGridEl = document.getElementById("oc-launcher-picker-grid");
+      const pickerSummaryEl = document.getElementById("oc-picker-summary");
+      const launcherFiltersEl = document.getElementById(
+        "oc-launcher-shape-filters",
+      );
+
+      const refreshLauncherPicker = (resetGridScroll = false) => {
+        const prevGridScroll = pickerGridEl ? pickerGridEl.scrollTop : 0;
+        if (pickerGridEl) {
+          pickerGridEl.innerHTML = buildPickerCardsHtml();
+          pickerGridEl.scrollTop = resetGridScroll ? 0 : prevGridScroll;
+        }
+        if (pickerSummaryEl) {
+          pickerSummaryEl.textContent = `選択中: ${formatSelectedSummary()}`;
+        }
+        if (launcherFiltersEl) {
+          launcherFiltersEl
+            .querySelectorAll(".oc-filter-tab")
+            .forEach((btn) => {
+              btn.classList.toggle(
+                "oc-active",
+                btn.dataset.lshape === launcherShapeFilter,
+              );
+            });
+        }
+      };
+
+      if (launcherFiltersEl) {
+        launcherFiltersEl.onclick = (e) => {
+          const btn = e.target.closest(".oc-filter-tab");
+          if (!btn) return;
+          launcherShapeFilter = btn.dataset.lshape;
+          refreshLauncherPicker(true);
+        };
+      }
+
+      if (pickerGridEl) {
+        pickerGridEl.onclick = (e) => {
+          const card = e.target.closest(".oc-picker-card");
+          if (!card) return;
+          const sid = card.dataset.pickSheet;
+          if (!MASTER_SHEET_BY_ID[sid]) return;
+          selectedSheetId = sid;
+          refreshLauncherPicker(false);
+        };
+      }
+
+      const sheetsSelect = document.getElementById("oc-cfg-sheets");
+      if (sheetsSelect) {
+        sheetsSelect.onchange = (e) => {
+          selectedSheetCount = parseInt(e.target.value, 10);
+          if (pickerSummaryEl) {
+            pickerSummaryEl.textContent = `選択中: ${formatSelectedSummary()}`;
+          }
+        };
+      }
 
       const useAdoptedChk = document.getElementById("oc-use-adopted-sheets");
       const intraMapBtn = document.getElementById("oc-start-intra-mapping");
@@ -1396,25 +1492,11 @@
       const screen = document.getElementById("oc-session-screen");
       if (screen) screen.remove();
 
-      const finishedType = this.session.type;
       this.session = null;
       this.app.setSessionActive(false);
 
-      if (finishedType === "pre") {
-        this.openSessionReview(sessionData, this.app);
-      } else {
-        const msg =
-          `術中評価が終了しました\n` +
-          `正抹消率: ${summary.hitRate}% (${summary.totalHits}/${summary.totalTargets})\n` +
-          `空間非対称 (右-左): ${formatSigned(summary.spaceAsymmetry, 0)} / CoC: ${formatSigned(summary.coc, 2)}\n` +
-          `物体非対称 (左欠損FP-右欠損FP): ${formatSigned(summary.objectAsymmetry, 0)} (左欠損FP: ${summary.leftGapFp}, 右欠損FP: ${summary.rightGapFp})\n\n` +
-          `詳細マップを確認しますか？`;
-        if (confirm(msg)) {
-          this.openSessionReview(sessionData, this.app);
-        } else {
-          this.app.render();
-        }
-      }
+      // 練習・術中ともに終了後はデフォルトで結果画面を直接表示する
+      this.openSessionReview(sessionData, this.app, { expandResults: true });
     }
 
     buildReplaySvg(trial, showPath) {
@@ -1629,8 +1711,9 @@
       renderZoom();
     }
 
-    async openSessionReview(sessionData, app) {
+    async openSessionReview(sessionData, app, options = {}) {
       this.app = app;
+      const expandResults = Boolean(options && options.expandResults);
       const modal = document.getElementById("modal-container");
       modal.classList.remove("hidden");
 
@@ -1928,9 +2011,44 @@
           `
           : "";
 
+        const testedBlockHtml =
+          trials.length > 0 && !isIntra && !expandResults
+            ? `
+            <details class="oc-past-result-details" style="margin: 8px 0 14px; border: 1px solid #d1d1d6; border-radius: 10px; background: #f8f9fb; padding: 8px 12px;">
+              <summary style="cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-main); list-style: none; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                <span>前回の術前結果: 正抹消率 ${summary.hitRate}% (${summary.totalHits}/${summary.totalTargets}) ／ 空間非対称 ${formatSigned(summary.spaceAsymmetry, 0)} ／ 物体非対称 ${formatSigned(summary.objectAsymmetry, 0)}</span>
+                <span style="font-size: 12px; color: var(--primary); font-weight: 600;">詳細マップを開閉 ▾</span>
+              </summary>
+              <div style="margin-top: 12px;">
+                ${testedSectionHtml}
+              </div>
+            </details>
+          `
+            : testedSectionHtml;
+
+        const reviewHeading = isIntra
+          ? sessionData.intraMode === "mapping"
+            ? "術中評価（マッピング用）結果"
+            : sessionData.intraMode === "monitoring"
+              ? "術中評価（モニタリング用）結果"
+              : "術中評価結果確認"
+          : expandResults
+            ? "術前練習結果 / 術中採用設定"
+            : "正答確認・術中採用設定（全課題一覧）";
+
+        const noteFieldHtml =
+          trials.length > 0
+            ? `
+            <div class="form-group" style="margin: 10px 0 12px;">
+              <label for="oc-review-note">備考（摘出部位・刺激部位・所見メモ）</label>
+              <input type="text" id="oc-review-note" value="${escapeHtml(sessionData.note || "")}" placeholder="例: 右頭頂葉摘出中、左見落とし増加など">
+            </div>
+          `
+            : "";
+
         modal.innerHTML = `
           <div class="modal-content oc-modal-review">
-            <h2>${isIntra ? "術中評価結果確認" : "正答確認・術中採用設定（全課題一覧）"} (${TASK_NAME})</h2>
+            <h2>${reviewHeading} (${TASK_NAME})</h2>
             <div class="oc-review-header-meta">
               <span>被験者: <strong>${escapeHtml(sessionData.patientId)}</strong></span>
               ${
@@ -1945,12 +2063,13 @@
               }
             </div>
 
-            ${testedSectionHtml}
+            ${noteFieldHtml}
+            ${testedBlockHtml}
             ${catalogSectionHtml}
 
             <div class="modal-actions">
               <button type="button" class="btn btn-primary" id="oc-review-save">
-                ${isIntra ? "閉じる" : "設定を保存して終了"}
+                ${isIntra ? "保存して閉じる" : "設定を保存して終了"}
               </button>
             </div>
           </div>
@@ -1998,23 +2117,53 @@
         }
 
         // Bind catalog controls (Pre / All tasks list)
+        // Update only catalog sub-elements in place so modal scroll position never jumps to top
         if (!isIntra) {
+          const refreshCatalogUi = (preserveGridScroll = true) => {
+            const modalEl = modal.querySelector(".oc-modal-review");
+            const prevModalScroll = modalEl ? modalEl.scrollTop : 0;
+            const prevGridScroll = catalogGrid ? catalogGrid.scrollTop : 0;
+
+            const filtersWrap = document.getElementById("oc-shape-filters");
+            if (filtersWrap) {
+              filtersWrap.querySelectorAll(".oc-filter-tab").forEach((b) => {
+                b.classList.toggle(
+                  "oc-active",
+                  b.dataset.shapeFilter === activeShapeFilter,
+                );
+              });
+            }
+
+            if (catalogGrid) {
+              catalogGrid.innerHTML = buildCatalogCardsHtml();
+              catalogGrid.scrollTop = preserveGridScroll ? prevGridScroll : 0;
+            }
+
+            const counter = document.getElementById("oc-catalog-counter");
+            if (counter) {
+              counter.textContent = `術中採用中: ${selectedSet.size} / ${MASTER_SHEETS.length} 課題`;
+            }
+
+            if (modalEl) {
+              modalEl.scrollTop = prevModalScroll;
+            }
+          };
+
           const filtersEl = document.getElementById("oc-shape-filters");
           if (filtersEl) {
             filtersEl.onclick = (e) => {
               const btn = e.target.closest(".oc-filter-tab");
               if (!btn) return;
               activeShapeFilter = btn.dataset.shapeFilter;
-              renderReviewModal(0);
+              refreshCatalogUi(false);
             };
           }
 
           const hlToggle = document.getElementById("oc-catalog-highlight");
           if (hlToggle) {
             hlToggle.onchange = (e) => {
-              const prevScroll = catalogGrid ? catalogGrid.scrollTop : 0;
               highlightCatalogTargets = e.target.checked;
-              renderReviewModal(prevScroll);
+              refreshCatalogUi(true);
             };
           }
 
@@ -2038,32 +2187,24 @@
               } else {
                 selectedSet.add(sid);
               }
-              const prevScroll = catalogGrid.scrollTop;
-              catalogGrid.innerHTML = buildCatalogCardsHtml();
-              catalogGrid.scrollTop = prevScroll;
-              const counter = document.getElementById("oc-catalog-counter");
-              if (counter) {
-                counter.textContent = `術中採用中: ${selectedSet.size} / ${MASTER_SHEETS.length} 課題`;
-              }
+              refreshCatalogUi(true);
             };
           }
 
           const bulkTestedBtn = document.getElementById("oc-bulk-tested");
           if (bulkTestedBtn) {
             bulkTestedBtn.onclick = () => {
-              const prevScroll = catalogGrid ? catalogGrid.scrollTop : 0;
               selectedSet.clear();
               Object.keys(testedBySheetId).forEach((sid) => {
                 if (MASTER_SHEET_BY_ID[sid]) selectedSet.add(sid);
               });
-              renderReviewModal(prevScroll);
+              refreshCatalogUi(true);
             };
           }
 
           const bulkQuickBtn = document.getElementById("oc-bulk-quick");
           if (bulkQuickBtn) {
             bulkQuickBtn.onclick = () => {
-              const prevScroll = catalogGrid ? catalogGrid.scrollTop : 0;
               MASTER_SHEETS.forEach((sh) => {
                 if (
                   (activeShapeFilter === "all" ||
@@ -2074,14 +2215,13 @@
                   selectedSet.add(sh.id);
                 }
               });
-              renderReviewModal(prevScroll);
+              refreshCatalogUi(true);
             };
           }
 
           const bulkAllBtn = document.getElementById("oc-bulk-all");
           if (bulkAllBtn) {
             bulkAllBtn.onclick = () => {
-              const prevScroll = catalogGrid ? catalogGrid.scrollTop : 0;
               MASTER_SHEETS.forEach((sh) => {
                 if (
                   activeShapeFilter === "all" ||
@@ -2090,14 +2230,13 @@
                   selectedSet.add(sh.id);
                 }
               });
-              renderReviewModal(prevScroll);
+              refreshCatalogUi(true);
             };
           }
 
           const bulkNoneBtn = document.getElementById("oc-bulk-none");
           if (bulkNoneBtn) {
             bulkNoneBtn.onclick = () => {
-              const prevScroll = catalogGrid ? catalogGrid.scrollTop : 0;
               MASTER_SHEETS.forEach((sh) => {
                 if (
                   activeShapeFilter === "all" ||
@@ -2106,12 +2245,15 @@
                   selectedSet.delete(sh.id);
                 }
               });
-              renderReviewModal(prevScroll);
+              refreshCatalogUi(true);
             };
           }
         }
 
         document.getElementById("oc-review-save").onclick = async () => {
+          const noteInput = document.getElementById("oc-review-note");
+          const updatedNote = noteInput ? noteInput.value.trim() : sessionData.note || "";
+
           if (!isIntra) {
             const orderedAdoptedIds = MASTER_SHEETS.filter((sh) =>
               selectedSet.has(sh.id),
@@ -2122,6 +2264,7 @@
             if (!(isNewDraft && !hasTrials && orderedAdoptedIds.length === 0)) {
               const cleanSession = Object.assign({}, sessionData);
               delete cleanSession._isNewDraft;
+              cleanSession.note = updatedNote;
               cleanSession.adoptedSheetIds = orderedAdoptedIds;
               if (orderedAdoptedIds.length > 0) {
                 const firstSheet = MASTER_SHEET_BY_ID[orderedAdoptedIds[0]];
@@ -2134,6 +2277,9 @@
               }
               await app.db.put("sessions", cleanSession);
             }
+          } else if (sessionData.sessionId !== undefined) {
+            sessionData.note = updatedNote;
+            await app.db.put("sessions", sessionData);
           }
           const zoomOverlay = document.getElementById("oc-zoom-overlay");
           if (zoomOverlay) zoomOverlay.remove();

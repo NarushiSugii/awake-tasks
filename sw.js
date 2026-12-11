@@ -6,7 +6,7 @@
  * - Uses Network-First with Cache Fallback for same-origin GET requests so updates apply automatically when online
  */
 
-const CACHE_NAME = "awake-tasks-v10";
+const CACHE_NAME = "awake-tasks-v13";
 
 const CORE_ASSETS = [
   "./",
